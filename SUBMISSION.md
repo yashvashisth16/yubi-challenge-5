@@ -24,17 +24,16 @@ CLI `python -m pms`: JSON summary, PASS/FAIL, `reports/summary.json`, `reports/a
 - **Rules** (NAV-normalised weights): cash ≥ floor, no shorts, single-name cap (non-sovereign), class min/max, risk level ≤ tolerance, no restricted sector/ESG, ex-ante vol √(wᵀΣw) ≤ limit. Output: violation vector v ∈ R⁹.
 - **Gate**: per-order checks (finite positive qty, tradable price, ≤5% ADV, suitable buy, no short, no duplicate id) plus state check on the hypothetical post-trade portfolio: `v_after = 0` or `v_after ≤ v_before` componentwise. Costs use the same function as execution, so approved fills are exactly what is booked.
 - **Strategy**: class allocation, per-class water-filling under caps, then a convex blend toward a low-vol safe portfolio. All constraints are convex, so the blend of two feasible points stays feasible. IPS generation rejects clients infeasible even after the future restriction/downgrade.
-- **Market**: multivariate Student-t (ν=5, 3 factors), 2x vol window, crash (−5/−6/−4%), rate shock, ADV cut 10x with 4x spreads, 0.2% stale feeds (frozen, not traded). Risk model blends 126-day covariance with a prior, refreshed monthly and on shocks.
+- **Market**: Student-t (?=5, 3 factors), 2x-vol window, crash, rate shock, ADV cut 10x, 0.2% stale feeds (frozen, not traded). Risk model: 126-day covariance blended with a prior, refreshed monthly/on shocks.
 - **Verification**: `auditor.py` re-implements every rule in plain Python (no shared code); property tests require agreement. Ledger replay, signed approvals, SHA-256 chain.
-- Numpy only: 50x14 per-account vector checks are cheap.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 Asserted in tests and printed every run: 0 end-of-day breach account-days; 0 trade-induced breaches; 0 unsuitable trades; 0 rogue baskets approved; ledger replay error <1e-6; no double fills; intact hash chain; same seed gives identical audit head.
-Edge tests: restricted/unsuitable buys, shorts, overspend, concentration, cash drain, NaN/inf/negative qty, liquidity, stale price, duplicate ids, forged/tampered signatures, one bad order rejects the basket, breached accounts may only reduce breach, cures exempt from turnover cap, 5% stale feeds with long drought, 5 seeds, hypothesis fuzzing.
+Edge tests: restricted/unsuitable buys, shorts, overspend, concentration, cash drain, NaN/negative qty, liquidity, stale price, duplicate ids, forged signatures, atomic basket rejection, 5 seeds, stale/drought stress, hypothesis fuzzing.
 Concurrency: single-threaded for determinism; accounts are independent so production would shard by client (§7).
 
 ## 6. Empirical Benchmarks
-Environment: Windows, Python 3.13.5, numpy 2.4.1, seed 7, 50 clients, 504 days, one thread, synthetic data (not market performance claims).
+Environment: Windows, Python 3.13.5, numpy 2.4.1, seed 7, 504 days, one thread, synthetic data.
 
 | Metric | Gated | Ungated baseline |
 |---|---|---|
@@ -48,16 +47,15 @@ Environment: Windows, Python 3.13.5, numpy 2.4.1, seed 7, 50 clients, 504 days, 
 | Return / vol / median Sharpe | 2.96% / 5.9% / −0.13 | |
 | Cost; turnover | 2.6 bps/yr; 0.87x/yr | |
 
-Sharpe is low because most clients are conservative against a 3% risk-free rate in a synthetic market. The system optimises compliance, not alpha.
+Sharpe is low: conservative clients, synthetic market, 3% risk-free. The system optimises compliance, not alpha.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- Componentwise non-worsening is conservative and may block a mixed trade a human would accept.
-- Buffers cost return but prevent intraday breaches. Only 12 passive breaches occurred, so the scenarios are mild; a gap larger than the buffer would breach before the same-day cure.
-- At 10x scale the bottlenecks are the per-account Python loop and the O(n²) auditor variance. Remedy: batch accounts into matrix ops, cache Σw, shard by client behind a queue with per-account ordering, run the auditor as a separate async process. ADV is checked per order, not across clients; at scale it needs a shared liquidity budget.
-- The Docker image is untested locally (Docker not installed on the dev machine).
+- Componentwise non-worsening is conservative; buffers cost return. Only 12 passive breaches occurred (mild scenarios); a gap beyond the buffer would breach before the same-day cure.
+- At 10x: bottlenecks are the per-account Python loop and O(n�) auditor variance. Remedy: batch accounts into matrix ops, shard by client behind a queue, run the auditor asynchronously; add a cross-client ADV budget.
+- Docker image untested locally (Docker not installed).
 
 ## 8. AI Assistance Audit Log
 Tool: Claude via Antigravity (design, code, tests). Flaws caught by tests:
 1. The approval signature covered fills but not orders, so a tampered basket reused a valid token. The forged-signature test caught it; the signature now binds orders.
-2. The first turnover test failed on compliance before reaching the turnover rule; rewritten with a compliant swap.
+2. A turnover test failed on compliance first; rewritten.
 3. A property test fed an all-zero portfolio (NAV=0) and showed a false auditor/engine mismatch; fixed with `assume`.
