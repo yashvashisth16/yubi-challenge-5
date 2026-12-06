@@ -6,7 +6,7 @@
 **Target Commit Hash:** [SHA]
 
 ## 1. Problem Definition
-Manage 50 accounts for two simulated years under each client's Investment Policy Statement (IPS) with zero breaches and zero unsuitable trades. Breaches also arise without trades (drift, restriction changes, downgrades, deposits), and agents may propose illegal trades. "Zero breach" here means: (a) no executed trade creates or worsens a breach; (b) every account is compliant at every end of day (passive breaches are cured same day).
+Manage 50 accounts for two simulated years under each client's Investment Policy Statement (IPS) with zero breaches and zero unsuitable trades. Breaches also arise without trades (drift, restrictions, downgrades), and agents may propose illegal trades. "Zero breach" here means: (a) no executed trade creates or worsens a breach; (b) every account is compliant at every end of day (passive breaches are cured same day).
 
 ## 2. Solution Approach
 1. Daily: market moves and events fire (restriction, downgrades, withdrawals, deposits, crash, rate shock, liquidity drought, stale prices).
@@ -45,12 +45,11 @@ Environment: Windows, Python 3.11.18, numpy 2.4.1, seed 7, 504 days, one thread,
 | Runtime (2 years) | ~6.3 s | ~6 s |
 | Gate latency p50/p95/p99 | 259/435/550 µs | |
 | Return / vol / median Sharpe | 2.96% / 5.9% / −0.13 | |
-| Cost; turnover | 2.4 bps/yr; 0.82x/yr | |
 
 Sharpe is low (conservative clients, synthetic market): the system optimises compliance, not alpha.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- Componentwise non-worsening is conservative; buffers cost return. Only 12 passive breaches occurred (mild scenarios); a gap beyond the buffer would breach before the same-day cure.
+- Componentwise non-worsening is conservative; buffers cost return. Scenarios were mild (12 passive breaches).
 - At 10x: bottlenecks are the per-account Python loop and O(n�) auditor variance. Remedy: batch accounts into matrix ops, shard by client behind a queue, run the auditor asynchronously; add a cross-client ADV budget.
 - Docker image untested locally (Docker not installed).
 
