@@ -4,6 +4,7 @@ from collections import Counter
 
 import numpy as np
 
+from .advisor import AdvisorAgent
 from .agents import Rebalancer, RogueAgent, StrategyAgent
 from .auditor import AuditLog, audit_account, buy_is_suitable, replay
 from .clients import generate_clients
@@ -23,6 +24,8 @@ class Simulation:
         self.strategy = StrategyAgent(self.uni, cfg)
         self.rebal = Rebalancer(self.uni, cfg)
         self.rogue = RogueAgent(self.uni, cfg)
+        self.advisor = AdvisorAgent(self.uni, cfg.advisor)
+        self.view = None
         self.clients, self.scn = generate_clients(self.uni, cfg, self.strategy)
         C = len(self.clients)
         self.ledger = Ledger(np.array([ip.nav0 for ip in self.clients]), self.uni.n)
@@ -106,7 +109,8 @@ class Simulation:
         fixed = (~ctx.tradable) & (units > 1e-12)
         if cfg.gated:
             fixed_w = np.where(fixed, units * px / nav_after, 0.0)
-            tgt = self.strategy.target(ip, ctx.cov, ctx.mom, fixed_w, fixed)
+            score_view = np.clip(0.5 * ctx.mom + 0.5 * self.view.tilts, -1.0, 1.0)
+            tgt = self.strategy.target(ip, ctx.cov, score_view, fixed_w, fixed)
         else:
             tgt = self._naive_target()
         if tgt is None:
@@ -189,6 +193,9 @@ class Simulation:
                 if self.market.shock(t):
                     self.stats["risk_model_shock_refresh"] += 1
             ctx = self.market.ctx(d, self.cov)
+            self.view = self.advisor.view(ctx, self.market.ret[t - 4:t + 1].sum(axis=0))
+            if d % cfg.rebalance_every == 0:
+                self.log.append(d, "ADVISOR", {"provider": self.advisor.provider, "rationale": self.view.rationale})
             self.stats["stale_asset_days"] += int((~ctx.tradable).sum())
             self._events(d, ctx)
             for c in range(len(self.clients)):

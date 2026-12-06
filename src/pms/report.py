@@ -28,7 +28,7 @@ def summarize(sim) -> dict:
     s = sim.stats
     return {
         "mode": "gated" if sim.cfg.gated else "NAIVE_BASELINE_NO_GATE",
-        "seed": sim.cfg.seed, "clients": C, "days": H,
+        "seed": sim.cfg.seed, "advisor": sim.advisor.provider, "clients": C, "days": H,
         "runtime_s": round(sim.runtime_s, 2),
         "invariants": {
             "eod_breach_account_days": s["eod_breach_account_days"],

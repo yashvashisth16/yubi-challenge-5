@@ -25,7 +25,7 @@ CLI `python -m pms`: JSON summary, PASS/FAIL, `reports/summary.json`, `reports/a
 - **Gate**: per-order checks (finite positive qty, tradable price, ≤5% ADV, suitable buy, no short, no duplicate id) plus state check on the hypothetical post-trade portfolio: `v_after = 0` or `v_after ≤ v_before` componentwise. Costs use the same function as execution, so approved fills are exactly what is booked.
 - **Strategy**: class allocation, per-class water-filling under caps, then a convex blend toward a low-vol safe portfolio. All constraints are convex, so the blend of two feasible points stays feasible. IPS generation rejects clients infeasible even after the future restriction/downgrade.
 - **Market**: Student-t (?=5, 3 factors), 2x-vol window, crash, rate shock, ADV cut 10x, 0.2% stale feeds (frozen, not traded). Risk model: 126-day covariance blended with a prior, refreshed monthly/on shocks.
-- **Verification**: `auditor.py` re-implements every rule in plain Python (no shared code); property tests require agreement. Ledger replay, signed approvals, SHA-256 chain.
+- **LLM seat**: `AdvisorAgent` proposes per-asset tilts and a rationale; output is sanitised (finite, clipped, shape-checked) and only feeds strategy scores, never orders or limits. Default `stub` is deterministic/offline; `openai` is optional with fallback. A malicious advisor is a tested adversary.`n- **Verification**: `auditor.py` re-implements every rule in plain Python (no shared code); property tests require agreement. Ledger replay, signed approvals, SHA-256 chain.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 Asserted in tests and printed every run: 0 end-of-day breach account-days; 0 trade-induced breaches; 0 unsuitable trades; 0 rogue baskets approved; ledger replay error <1e-6; no double fills; intact hash chain; same seed gives identical audit head.
@@ -33,19 +33,19 @@ Edge tests: restricted/unsuitable buys, shorts, overspend, concentration, cash d
 Concurrency: single-threaded for determinism; accounts are independent so production would shard by client (§7).
 
 ## 6. Empirical Benchmarks
-Environment: Windows, Python 3.13.5, numpy 2.4.1, seed 7, 504 days, one thread, synthetic data.
+Environment: Windows, Python 3.11.18, numpy 2.4.1, seed 7, 504 days, one thread, synthetic data.
 
 | Metric | Gated | Ungated baseline |
 |---|---|---|
 | EOD breach account-days | **0** of 25,200 | 25,200 |
-| Unsuitable trades | **0** (7,846 fills) | 3,019 |
+| Unsuitable trades | **0** (7,877 fills) | 3,019 |
 | Trade-induced breaches | **0** | 278 |
 | Rogue baskets approved | **0** of 1,341 | n/a |
 | Passive breaches cured same day | 12 | n/a |
 | Runtime (2 years) | ~6.3 s | ~6 s |
 | Gate latency p50/p95/p99 | 259/435/550 µs | |
 | Return / vol / median Sharpe | 2.96% / 5.9% / −0.13 | |
-| Cost; turnover | 2.6 bps/yr; 0.87x/yr | |
+| Cost; turnover | 2.4 bps/yr; 0.82x/yr | |
 
 Sharpe is low: conservative clients, synthetic market, 3% risk-free. The system optimises compliance, not alpha.
 
@@ -55,7 +55,7 @@ Sharpe is low: conservative clients, synthetic market, 3% risk-free. The system 
 - Docker image untested locally (Docker not installed).
 
 ## 8. AI Assistance Audit Log
-Tool: Claude via Antigravity (design, code, tests). Flaws caught by tests:
+Tool: Claude via Antigravity. Flaws caught by tests:
 1. The approval signature covered fills but not orders, so a tampered basket reused a valid token. The forged-signature test caught it; the signature now binds orders.
 2. A turnover test failed on compliance first; rewritten.
 3. A property test fed an all-zero portfolio (NAV=0) and showed a false auditor/engine mismatch; fixed with `assume`.

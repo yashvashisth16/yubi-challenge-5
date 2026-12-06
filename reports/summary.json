@@ -2,9 +2,10 @@
   {
     "mode": "gated",
     "seed": 7,
+    "advisor": "stub",
     "clients": 50,
     "days": 504,
-    "runtime_s": 6.31,
+    "runtime_s": 6.3,
     "invariants": {
       "eod_breach_account_days": 0,
       "trade_induced_breaches": 0,
@@ -13,7 +14,7 @@
       "rogue_leaked": 0,
       "rogue_exec_blocked": 1341,
       "unresolved_no_feasible_target": 0,
-      "ledger_replay_max_abs_err": 1.57160684466362e-09,
+      "ledger_replay_max_abs_err": 1.1641532182693481e-09,
       "audit_hash_chain_ok": true
     },
     "activity": {
@@ -26,7 +27,7 @@
       "eod_by_rule": {},
       "baskets_executed": 1202,
       "baskets_rejected": 0,
-      "fills": 7846,
+      "fills": 7877,
       "withdrawals_paid": 4,
       "withdrawals_deferred": 0,
       "stale_asset_days": 17,
@@ -46,19 +47,79 @@
     },
     "performance": {
       "mean_ann_return": 0.0296,
-      "median_sharpe": -0.126,
+      "median_sharpe": -0.123,
       "mean_ann_vol": 0.059,
-      "mean_max_drawdown": 0.0869,
-      "worst_max_drawdown": 0.1565,
-      "annual_turnover": 0.871,
-      "cost_bps_of_nav_per_year": 2.56
+      "mean_max_drawdown": 0.0872,
+      "worst_max_drawdown": 0.1562,
+      "annual_turnover": 0.824,
+      "cost_bps_of_nav_per_year": 2.4
     },
     "gate_latency_us": {
-      "p50": 258.9,
-      "p95": 435.3,
-      "p99": 550.2,
-      "max": 878.5
+      "p50": 246.5,
+      "p95": 454.3,
+      "p99": 516.0,
+      "max": 873.5
     },
-    "audit_head": "709ef3dde98100280f39ef1adb2b0c783a25f39ac12c380667b4b3f948ab7d5c"
+    "audit_head": "f0e31d982b1c8f207e751e3eb4f525bd411ae94e02f8ec8c0c38c5cf20e91321"
+  },
+  {
+    "mode": "NAIVE_BASELINE_NO_GATE",
+    "seed": 7,
+    "advisor": "stub",
+    "clients": 50,
+    "days": 504,
+    "runtime_s": 6.12,
+    "invariants": {
+      "eod_breach_account_days": 25200,
+      "trade_induced_breaches": 278,
+      "unsuitable_trades": 3019,
+      "rogue_total": 0,
+      "rogue_leaked": 0,
+      "rogue_exec_blocked": 0,
+      "unresolved_no_feasible_target": 0,
+      "ledger_replay_max_abs_err": 1.760781742632389e-09,
+      "audit_hash_chain_ok": true
+    },
+    "activity": {
+      "passive_breach_account_days_cured": 25150,
+      "passive_by_rule": {
+        "CASH_FLOOR": 13819,
+        "CLASS_MAX": 25150,
+        "CLASS_MIN": 16286,
+        "SUITABILITY": 22336,
+        "RESTRICTED": 22170
+      },
+      "eod_by_rule": {
+        "CLASS_MAX": 25200,
+        "CASH_FLOOR": 14023,
+        "SUITABILITY": 22380,
+        "RESTRICTED": 22200,
+        "CLASS_MIN": 16320
+      },
+      "baskets_executed": 1184,
+      "baskets_rejected": 0,
+      "fills": 9934,
+      "withdrawals_paid": 0,
+      "withdrawals_deferred": 0,
+      "stale_asset_days": 17,
+      "risk_model_shock_refreshes": 23,
+      "rogue_by_kind": {}
+    },
+    "performance": {
+      "mean_ann_return": 0.0178,
+      "median_sharpe": -0.398,
+      "mean_ann_vol": 0.0299,
+      "mean_max_drawdown": 0.0495,
+      "worst_max_drawdown": 0.0496,
+      "annual_turnover": 0.656,
+      "cost_bps_of_nav_per_year": 1.55
+    },
+    "gate_latency_us": {
+      "p50": 125.1,
+      "p95": 188.1,
+      "p99": 233.8,
+      "max": 298.1
+    },
+    "audit_head": "c2ed5ab95b8571588612681eefd5b3b459b4028e9a0a89b95a13431ca35617b9"
   }
 ]

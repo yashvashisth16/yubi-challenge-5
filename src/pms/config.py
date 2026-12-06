@@ -37,3 +37,4 @@ class SimConfig:
     # adversarial agent
     rogue_per_day: int = 3
     gated: bool = True               # False = naive baseline (no suitability/compliance gate)
+    advisor: str = "stub"            # stub | openai | malicious (test double)
