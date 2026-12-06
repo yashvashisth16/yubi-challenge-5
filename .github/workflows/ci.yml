@@ -1,0 +1,17 @@
+name: Docker Verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  docker-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run end-to-end simulation (make run)
+        run: make run
+      - name: Run full test suite in container (make test)
+        run: make test
