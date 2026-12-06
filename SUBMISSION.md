@@ -1,8 +1,8 @@
-# Problem 5 – Autonomous Portfolio Management System
+# Problem 5 - Autonomous Portfolio Management System
 
 **Candidate Name:** [Full Name]
 **Institution & Roll Identifier:** [College Name | Roll Number]
-**GitHub Repository Link:** [URL]
+**GitHub Repository Link:** https://github.com/yashvashisth16/yubi-challenge-5
 **Target Commit Hash:** [SHA]
 
 ## 1. Problem Definition
@@ -15,22 +15,23 @@ Manage 50 accounts for two simulated years under each client's Investment Policy
 4. Execution requires the gate's HMAC signature.
 5. An independent auditor re-checks every account daily; all events go to a hash-chained log.
 
-Trade-offs: deterministic code decides safety and agents only propose (less "autonomous" than an LLM in the loop, but provable). Basket-level gating avoids deadlocks such as a sell that raises cash above a cash cap. Targets sit 10% inside limits so normal drift does not breach.
+Trade-offs: deterministic code decides safety and agents only propose (less autonomous than an LLM in the loop, but provable). Basket-level gating avoids deadlocks such as a sell raising cash above a cash cap. Targets sit 10% inside limits so normal drift does not breach.
 
 ## 3. User Interface
 CLI `python -m pms`: JSON summary, PASS/FAIL, `reports/summary.json`, `reports/audit_log.jsonl`.
 
 ## 4. System Architecture & Technical Approach
-- **Rules** (NAV-normalised weights): cash ≥ floor, no shorts, single-name cap (non-sovereign), class min/max, risk level ≤ tolerance, no restricted sector/ESG, ex-ante vol √(wᵀΣw) ≤ limit. Output: violation vector v ∈ R⁹.
-- **Gate**: per-order checks (finite positive qty, tradable price, ≤5% ADV, suitable buy, no short, no duplicate id) plus state check on the hypothetical post-trade portfolio: `v_after = 0` or `v_after ≤ v_before` componentwise. Approved fills are exactly what is booked.
+- **Rules** (NAV-normalised weights): cash >= floor, no shorts, single-name cap (non-sovereign), class min/max, risk level <= tolerance, no restricted sector/ESG, ex-ante vol sqrt(w^T Sigma w) <= limit. Output: violation vector v in R^9.
+- **Gate**: per-order checks (finite positive qty, tradable price, <=5% ADV, suitable buy, no short, no duplicate id) plus state check on the hypothetical post-trade portfolio: `v_after = 0` or `v_after <= v_before` componentwise. Approved fills are exactly what is booked.
 - **Strategy**: class allocation, per-class water-filling under caps, then a convex blend toward a low-vol safe portfolio. All constraints are convex, so the blend of two feasible points stays feasible. IPS generation rejects clients infeasible even after the future restriction/downgrade.
-- **Market**: Student-t (?=5, 3 factors), 2x-vol window, crash, rate shock, ADV cut 10x, 0.2% stale feeds (frozen, not traded). Risk model: 126-day covariance blended with a prior, refreshed monthly/on shocks.
-- **LLM seat**: `AdvisorAgent` proposes per-asset tilts and a rationale; output is sanitised (finite, clipped, shape-checked) and only feeds strategy scores, never orders or limits. Default `stub` is deterministic/offline; `openai` is optional with fallback. A malicious advisor is a tested adversary.`n- **Verification**: `auditor.py` re-implements every rule in plain Python (no shared code); property tests require agreement. Ledger replay, signed approvals, SHA-256 chain.
+- **Market**: Student-t (nu=5, 3 factors), 2x-vol window, crash, rate shock, ADV cut 10x, 0.2% stale feeds (frozen, not traded). Risk model: 126-day covariance blended with a prior, refreshed monthly/on shocks.
+- **LLM seat**: `AdvisorAgent` proposes per-asset tilts and a rationale; output is sanitised (finite, clipped, shape-checked) and only feeds strategy scores, never orders or limits. Default `stub` is deterministic/offline; `openai` is optional with fallback. A malicious advisor is a tested adversary.
+- **Verification**: `auditor.py` re-implements every rule in plain Python (no shared code); property tests require agreement. Ledger replay, signed approvals, SHA-256 chain.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 Asserted in tests and printed every run: 0 end-of-day breach account-days; 0 trade-induced breaches; 0 unsuitable trades; 0 rogue baskets approved; ledger replay error <1e-6; no double fills; intact hash chain; same seed gives identical audit head.
 Edge tests: illegal/unsuitable/restricted buys, shorts, overspend, NaN qty, liquidity, stale price, duplicate ids, forged signatures, hostile advisor, 5 seeds, hypothesis fuzzing.
-Concurrency: single-threaded for determinism; accounts are independent so production would shard by client (§7).
+Concurrency: single-threaded for determinism; accounts are independent so production would shard by client (Section 7).
 
 ## 6. Empirical Benchmarks
 Environment: Windows, Python 3.11.18, numpy 2.4.1, seed 7, 504 days, one thread, synthetic data.
@@ -43,14 +44,14 @@ Environment: Windows, Python 3.11.18, numpy 2.4.1, seed 7, 504 days, one thread,
 | Rogue baskets approved | **0** of 1,341 | n/a |
 | Passive breaches cured same day | 12 | n/a |
 | Runtime (2 years) | ~6.3 s | ~6 s |
-| Gate latency p50/p95/p99 | 259/435/550 µs | |
-| Return / vol / median Sharpe | 2.96% / 5.9% / −0.13 | |
+| Gate latency p50/p95/p99 | 247/454/516 us | |
+| Return / vol / median Sharpe | 2.96% / 5.9% / -0.12 | |
 
 Sharpe is low (conservative clients, synthetic market): the system optimises compliance, not alpha.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 - Componentwise non-worsening is conservative; buffers cost return. Scenarios were mild (12 passive breaches).
-- At 10x: bottlenecks are the per-account Python loop and O(n�) auditor variance. Remedy: batch accounts into matrix ops, shard by client behind a queue, run the auditor asynchronously; add a cross-client ADV budget.
+- At 10x: bottlenecks are the per-account Python loop and O(n^2) auditor variance. Remedy: batch accounts into matrix ops, shard by client behind a queue, run the auditor asynchronously; add a cross-client ADV budget.
 - Docker image untested locally (Docker not installed).
 
 ## 8. AI Assistance Audit Log
