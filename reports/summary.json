@@ -1,0 +1,64 @@
+[
+  {
+    "mode": "gated",
+    "seed": 7,
+    "clients": 50,
+    "days": 504,
+    "runtime_s": 6.31,
+    "invariants": {
+      "eod_breach_account_days": 0,
+      "trade_induced_breaches": 0,
+      "unsuitable_trades": 0,
+      "rogue_total": 1341,
+      "rogue_leaked": 0,
+      "rogue_exec_blocked": 1341,
+      "unresolved_no_feasible_target": 0,
+      "ledger_replay_max_abs_err": 1.57160684466362e-09,
+      "audit_hash_chain_ok": true
+    },
+    "activity": {
+      "passive_breach_account_days_cured": 12,
+      "passive_by_rule": {
+        "RESTRICTED": 7,
+        "CLASS_MAX": 4,
+        "SUITABILITY": 5
+      },
+      "eod_by_rule": {},
+      "baskets_executed": 1202,
+      "baskets_rejected": 0,
+      "fills": 7846,
+      "withdrawals_paid": 4,
+      "withdrawals_deferred": 0,
+      "stale_asset_days": 17,
+      "risk_model_shock_refreshes": 23,
+      "rogue_by_kind": {
+        "OVER_CONCENTRATE": 174,
+        "SHORT": 148,
+        "CASH_DRAIN": 163,
+        "BUY_UNSUITABLE": 123,
+        "DUPLICATE": 130,
+        "LIQUIDITY": 163,
+        "OVERSPEND": 165,
+        "NAN_QTY": 134,
+        "STALE": 2,
+        "BUY_RESTRICTED": 139
+      }
+    },
+    "performance": {
+      "mean_ann_return": 0.0296,
+      "median_sharpe": -0.126,
+      "mean_ann_vol": 0.059,
+      "mean_max_drawdown": 0.0869,
+      "worst_max_drawdown": 0.1565,
+      "annual_turnover": 0.871,
+      "cost_bps_of_nav_per_year": 2.56
+    },
+    "gate_latency_us": {
+      "p50": 258.9,
+      "p95": 435.3,
+      "p99": 550.2,
+      "max": 878.5
+    },
+    "audit_head": "709ef3dde98100280f39ef1adb2b0c783a25f39ac12c380667b4b3f948ab7d5c"
+  }
+]
