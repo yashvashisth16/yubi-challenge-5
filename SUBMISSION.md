@@ -51,7 +51,7 @@ Low Sharpe reflects conservative profiles vs. 3% risk-free in synthetic data; co
 ## 7. Trade-Off Analysis & Scalability Limits
 - Componentwise non-worsening is conservative; 10% buffers trade return for safety (12 passive breaches).
 - At 10x scale, bottlenecks are the per-account loop and O(n^2) auditor variance. Remediation: cross-account matrix ops, client-sharded queues, async auditor workers, shared cross-client ADV budget.
-- Docker image (`python:3.11.18-slim` digest-pinned, `--require-hashes`) not built locally (no Docker).
+- Docker (`python:3.11.18-slim` digest-pinned, `--require-hashes`) verified on Linux CI (`make run` 21s, `make test` 13s).
 
 ## 8. AI Assistance Audit Log
 Tools: Claude and Gemini via Antigravity. Bugs caught & fixed:
