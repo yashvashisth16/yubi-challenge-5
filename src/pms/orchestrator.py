@@ -64,7 +64,7 @@ class Simulation:
                 self.pending_wd[c] = cfg.withdraw_frac * self.ledger.nav(c, ctx.px)
             self.log.append(d, "EVENT", {"type": "WITHDRAWAL_REQUEST", "clients": self.scn.withdraw_ids})
         if d > 0 and d % 21 == 0:
-            for c in self.rng.choice(len(self.clients), size=15, replace=False):
+            for c in self.rng.choice(len(self.clients), size=min(15, len(self.clients)), replace=False):
                 amt = float(self.rng.uniform(0.02, 0.08)) * self.ledger.nav(int(c), ctx.px)
                 self.ledger.deposit(d, int(c), amt)
                 self.flow[d, int(c)] += amt
@@ -106,6 +106,9 @@ class Simulation:
             return
         purpose = "WITHDRAW" if wd > 0 else "ONBOARD" if d == 0 else "CURE" if in_breach else "REBALANCE"
         nav_after = nav - wd
+        if nav_after <= 0:
+            self.stats["withdrawals_deferred"] += 1
+            return
         fixed = (~ctx.tradable) & (units > 1e-12)
         if cfg.gated:
             fixed_w = np.where(fixed, units * px / nav_after, 0.0)

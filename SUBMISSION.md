@@ -1,61 +1,60 @@
-# Problem 5 - Autonomous Portfolio Management System
-
-**Candidate Name:** [Full Name]
-**Institution & Roll Identifier:** [College Name | Roll Number]
+**Submission Header:** Problem 5 - Autonomous Portfolio Management System
+**Candidate Name:** Yash Vashisth
+**Institution & Roll Identifier:** VIT Bhopal University | 23BAI10717
 **GitHub Repository Link:** https://github.com/yashvashisth16/yubi-challenge-5
-**Target Commit Hash:** [SHA]
+**Target Commit Hash:** Frozen HEAD SHA (provided in submission form)
 
 ## 1. Problem Definition
-Manage 50 accounts for two simulated years under each client's Investment Policy Statement (IPS) with zero breaches and zero unsuitable trades. Breaches also arise without trades (drift, restrictions, downgrades), and agents may propose illegal trades. "Zero breach" here means: (a) no executed trade creates or worsens a breach; (b) every account is compliant at every end of day (passive breaches are cured same day).
+Manage 50 client accounts over two simulated years (504 days) under individual Investment Policy Statements (IPS) with zero compliance breaches and zero unsuitable trades. Breaches also occur passively (drift, restriction updates, downgrades), and agents may emit illegal orders. "Zero breach" means: (a) no trade creates or worsens a breach; (b) every account is compliant at every end of day (passive breaches cured same day).
 
-## 2. Solution Approach
-1. Daily: market moves and events fire (restriction, downgrades, withdrawals, deposits, crash, rate shock, liquidity drought, stale prices).
-2. A trigger (breach, 21-day calendar, drift >7%, withdrawal, deposit) makes the Strategy agent build a target.
-3. The Rebalancer turns it into liquidity-clamped orders; the gate approves or rejects the whole basket atomically.
-4. Execution requires the gate's HMAC signature.
-5. An independent auditor re-checks every account daily; all events go to a hash-chained log.
+## 2. Solution Approach with Use Case
+1. Daily: market moves and events fire (ENERGY restriction, 5 downgrades, 4 withdrawals of 20% NAV, monthly deposits, crash, rate shock, liquidity drought, stale feeds).
+2. Risk monitor flags breaches; triggers (breach, 21-day calendar, >7% drift, cash flows) invoke Strategy.
+3. Rebalancer builds liquidity-clamped orders; the gate evaluates the whole basket atomically.
+4. Execution requires the gate's HMAC-SHA256 signature; rejections retry at 50%/25% scale.
+5. An independent auditor re-verifies every account daily and appends to a hash-chained log.
 
-Trade-offs: deterministic code decides safety and agents only propose (less autonomous than an LLM in the loop, but provable). Basket-level gating avoids deadlocks such as a sell raising cash above a cash cap. Targets sit 10% inside limits so normal drift does not breach.
+Trade-offs: deterministic code enforces safety while agents only propose (provable vs. autonomous LLM execution). Atomic basket gating prevents deadlocks (e.g., selling to raise cash breaching a cash cap). Targets keep 10% buffers inside limits to absorb drift.
 
-## 3. User Interface
-CLI `python -m pms`: JSON summary, PASS/FAIL, `reports/summary.json`, `reports/audit_log.jsonl`.
+## 3. User Interface Design
+CLI (`python -m pms`) prints JSON metrics and PASS/FAIL verdict, writing `reports/summary.json` and `reports/audit_log.jsonl`.
 
 ## 4. System Architecture & Technical Approach
-- **Rules** (NAV-normalised weights): cash >= floor, no shorts, single-name cap (non-sovereign), class min/max, risk level <= tolerance, no restricted sector/ESG, ex-ante vol sqrt(w^T Sigma w) <= limit. Output: violation vector v in R^9.
-- **Gate**: per-order checks (finite positive qty, tradable price, <=5% ADV, suitable buy, no short, no duplicate id) plus state check on the hypothetical post-trade portfolio: `v_after = 0` or `v_after <= v_before` componentwise. Approved fills are exactly what is booked.
-- **Strategy**: class allocation, per-class water-filling under caps, then a convex blend toward a low-vol safe portfolio. All constraints are convex, so the blend of two feasible points stays feasible. IPS generation rejects clients infeasible even after the future restriction/downgrade.
-- **Market**: Student-t (nu=5, 3 factors), 2x-vol window, crash, rate shock, ADV cut 10x, 0.2% stale feeds (frozen, not traded). Risk model: 126-day covariance blended with a prior, refreshed monthly/on shocks.
-- **LLM seat**: `AdvisorAgent` proposes per-asset tilts and a rationale; output is sanitised (finite, clipped, shape-checked) and only feeds strategy scores, never orders or limits. Default `stub` is deterministic/offline; `openai` is optional with fallback. A malicious advisor is a tested adversary.
-- **Verification**: `auditor.py` re-implements every rule in plain Python (no shared code); property tests require agreement. Ledger replay, signed approvals, SHA-256 chain.
+- **Rules** (NAV-normalised): cash >= floor, no shorts, single-name cap (non-sovereign), class min/max bands, risk <= tolerance, no restricted sector/ESG, ex-ante vol sqrt(w^T Sigma w) <= limit. Output: violation vector v in R^9.
+- **Gate**: per-order checks (finite positive qty, integer ids, tradable price, <=5% ADV, suitable buy, no short, unique order id) plus post-trade check (`v_after = 0` or `v_after <= v_before`). Gate computes slippage/fees directly so approved fills match booked fills.
+- **Strategy**: class allocation, per-class water-filling under caps, then convex blend toward a low-vol safe portfolio (convex constraints preserve feasibility). IPS generation validates feasibility across future restriction/downgrade events.
+- **Market**: multivariate Student-t (nu=5, 3 factors), 2x-vol stress, crash, rate shock, 10x ADV drought, 0.2% stale feeds (frozen). Shrinkage covariance (126-day sample + prior) refreshes monthly and on shocks.
+- **LLM seat**: `AdvisorAgent` proposes tilts and rationale; output is sanitised (finite, clipped to [-1,1], shape-checked) and only nudges strategy scores. Default `stub` is deterministic/offline; `PMS_LLM_PROVIDER=openai` is optional with fallback.
+- **Verification**: `auditor.py` re-implements all rules in plain Python (zero shared code); property tests assert equivalence. Ledger replay, HMAC approvals, SHA-256 chain.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Asserted in tests and printed every run: 0 end-of-day breach account-days; 0 trade-induced breaches; 0 unsuitable trades; 0 rogue baskets approved; ledger replay error <1e-6; no double fills; intact hash chain; same seed gives identical audit head.
-Edge tests: illegal/unsuitable/restricted buys, shorts, overspend, NaN qty, liquidity, stale price, duplicate ids, forged signatures, hostile advisor, 5 seeds, hypothesis fuzzing.
-Concurrency: single-threaded for determinism; accounts are independent so production would shard by client (Section 7).
+Guaranteed invariants (40 tests + runtime verdict): 0 EOD breach account-days; 0 trade-induced breaches; 0 unsuitable trades; 0 rogue baskets approved; ledger replay error <1e-6; no double fills; intact hash chain; deterministic audit head per seed.
+Targeted cases: unsuitable/restricted buys, shorts, overspend, NaN/inf/bool inputs, liquidity/turnover caps, stale feeds, duplicate ids, forged signatures, atomic rejection, hostile advisor, small-client runs, 5 seeds, hypothesis fuzzing.
+Concurrency: single-threaded for determinism; accounts are independent so production shards by client.
 
-## 6. Empirical Benchmarks
-Environment: Windows, Python 3.11.18, numpy 2.4.1, seed 7, 504 days, one thread, synthetic data.
+## 6. Empirical Benchmarks & Performance Metrics
+Windows, Python 3.11.18, numpy 2.4.1 (hash-pinned), seed 7, 50 clients, 504 days, single thread, synthetic market.
 
 | Metric | Gated | Ungated baseline |
 |---|---|---|
-| EOD breach account-days | **0** of 25,200 | 25,200 |
+| EOD breach account-days | **0** / 25,200 | 25,200 |
 | Unsuitable trades | **0** (7,877 fills) | 3,019 |
 | Trade-induced breaches | **0** | 278 |
-| Rogue baskets approved | **0** of 1,341 | n/a |
-| Passive breaches cured same day | 12 | n/a |
+| Rogue baskets approved | **0** / 1,341 | n/a |
+| Passive breaches cured | 12 | n/a |
 | Runtime (2 years) | ~6.3 s | ~6 s |
-| Gate latency p50/p95/p99 | 247/454/516 us | |
-| Return / vol / median Sharpe | 2.96% / 5.9% / -0.12 | |
+| Gate latency p50/p95/p99 | 247 / 454 / 516 us | |
+| Ann. return / vol / Sharpe | 2.96% / 5.9% / -0.12 | |
 
-Sharpe is low (conservative clients, synthetic market): the system optimises compliance, not alpha.
+Low Sharpe reflects conservative profiles vs. 3% risk-free in synthetic data; compliance is prioritised over alpha.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- Componentwise non-worsening is conservative; buffers cost return. Scenarios were mild (12 passive breaches).
-- At 10x: bottlenecks are the per-account Python loop and O(n^2) auditor variance. Remedy: batch accounts into matrix ops, shard by client behind a queue, run the auditor asynchronously; add a cross-client ADV budget.
-- Docker image untested locally (Docker not installed).
+- Componentwise non-worsening is conservative; 10% buffers trade return for safety (12 passive breaches).
+- At 10x scale, bottlenecks are the per-account loop and O(n^2) auditor variance. Remediation: cross-account matrix ops, client-sharded queues, async auditor workers, shared cross-client ADV budget.
+- Docker image (`python:3.11.18-slim` digest-pinned, `--require-hashes`) not built locally (no Docker).
 
 ## 8. AI Assistance Audit Log
-Tool: Claude via Antigravity. Flaws caught by tests:
-1. The approval signature covered fills but not orders, so a tampered basket reused a valid token. The forged-signature test caught it; the signature now binds orders.
-2. A turnover test failed on compliance first; rewritten.
-3. A property test fed an all-zero portfolio (NAV=0) and showed a false auditor/engine mismatch; fixed with `assume`.
+Tools: Claude and Gemini via Antigravity. Bugs caught & fixed:
+1. Gate HMAC initially omitted `basket.orders`, letting tampered order metadata reuse tokens; caught by forged-signature test and bound into HMAC.
+2. `SimConfig.advisor` defaulted to `"stub"`, shadowing `PMS_LLM_PROVIDER`; fixed to `None` with regression test.
+3. Monthly deposits sampled `size=15` unconditionally, crashing for `n_clients < 15`; fixed with `min(15, len(clients))`.

@@ -6,7 +6,7 @@ import hashlib
 import hmac
 import math
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -58,7 +58,7 @@ class Gate:
         reasons = []
         if basket.purpose not in PURPOSES:
             reasons.append("BAD_PURPOSE")
-        if not (isinstance(c, int) and 0 <= c < len(ledger.cash)) or ip.cid != c:
+        if not (isinstance(c, int) and not isinstance(c, bool) and 0 <= c < len(ledger.cash)) or ip.cid != c:
             return Decision(False, ["BAD_CLIENT"], basket)
         if not math.isfinite(basket.cash_out) or basket.cash_out < 0:
             reasons.append("BAD_CASH_OUT")
@@ -73,7 +73,8 @@ class Gate:
                 reasons.append("DUPLICATE_ORDER")
                 continue
             seen.add(o.order_id)
-            if o.side not in (1, -1) or not (0 <= o.asset < uni.n) or not math.isfinite(o.qty) or o.qty <= 0:
+            if (o.side not in (1, -1) or not (isinstance(o.asset, int) and not isinstance(o.asset, bool))
+                    or not (0 <= o.asset < uni.n) or not math.isfinite(o.qty) or o.qty <= 0):
                 reasons.append("MALFORMED_ORDER")
                 continue
             a = o.asset
@@ -93,6 +94,9 @@ class Gate:
                     reasons.append("SHORT_SELL")
                     continue
             ep = ctx.exec_price(a, o.side, notional)
+            if not math.isfinite(ep) or ep <= 0:
+                reasons.append("BAD_EXEC_PRICE")
+                continue
             fee = cfg.commission * notional
             fills.append((o.order_id, a, o.side * o.qty, ep, fee, float(ctx.px[a])))
             cash_delta -= o.side * o.qty * ep + fee

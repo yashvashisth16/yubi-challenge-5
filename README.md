@@ -7,7 +7,7 @@ Multi-agent system (Python 3.11; Strategy, Rebalancer, Advisor/LLM seat, Gate, E
 make run
 ```
 Equivalent without `make`: `docker build -t yubi-pms . && docker run --rm -v "$PWD/reports:/app/reports" yubi-pms`
-No Docker: `pip install -r requirements.lock && PYTHONPATH=src python -m pms` (PowerShell: `$env:PYTHONPATH="src"`).
+No Docker: `pip install --require-hashes --no-deps -r requirements.lock && PYTHONPATH=src python -m pms` (PowerShell: `$env:PYTHONPATH="src"`).
 
 Prints a JSON summary and `RESULT: PASS ...`; writes `reports/summary.json` and a hash-chained `reports/audit_log.jsonl`.
 Also runs an **ungated naive agent** on the same market to show what the gate prevents.
@@ -28,6 +28,6 @@ make test        # or: python -m pytest
 | `src/pms/agents.py` | Strategy, Rebalancer, Rogue (adversarial) agents |
 | `src/pms/auditor.py` | independent rule re-implementation, ledger replay, hash-chained audit log |
 | `src/pms/orchestrator.py` | daily event loop; `report.py`, `cli.py` |
-| `tests/` | 37 tests |
+| `tests/` | 40 tests |
 
 Details, trade-offs and benchmarks: see [SUBMISSION.md](SUBMISSION.md).

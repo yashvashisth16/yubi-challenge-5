@@ -39,3 +39,10 @@ def test_stub_advisor_is_deterministic():
     a = Simulation(small_cfg(seed=9)).run()
     b = Simulation(small_cfg(seed=9)).run()
     assert a.log.head == b.log.head
+
+
+def test_env_var_selects_advisor_provider(monkeypatch):
+    monkeypatch.setenv("PMS_LLM_PROVIDER", "malicious")
+    sim = Simulation(small_cfg(n_clients=5, horizon_days=30)).run()
+    assert sim.advisor.provider == "malicious"
+    assert verdict(summarize(sim))

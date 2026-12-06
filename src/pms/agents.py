@@ -147,7 +147,6 @@ class RogueAgent:
         restricted = np.where(ip.restricted_mask(uni))[0]
         unsuit = np.where(uni.risk > ip.tol)[0]
         stale = np.where(~ctx.tradable)[0]
-        held = np.where(ledger.units[c] > 1e-9)[0]
         if kind == "BUY_RESTRICTED" and len(restricted):
             a = restricted[serial % len(restricted)]
             orders = (one(a, 1, 0.01 * nav / px[a]),)

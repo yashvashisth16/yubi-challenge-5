@@ -12,5 +12,5 @@ test: docker-build
 
 # No-Docker alternative
 local:
-	pip install -r requirements.lock
+	pip install --require-hashes --no-deps -r requirements.lock
 	PYTHONPATH=src python -m pms

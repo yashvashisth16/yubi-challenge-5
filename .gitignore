@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .hypothesis/
-reports/*.jsonl
 .venv311/
+reports/*.jsonl
+reports/*.txt

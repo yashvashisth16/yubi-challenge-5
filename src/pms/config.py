@@ -1,5 +1,6 @@
 """Central, immutable simulation configuration (every knob is explicit and seeded)."""
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -37,4 +38,4 @@ class SimConfig:
     # adversarial agent
     rogue_per_day: int = 3
     gated: bool = True               # False = naive baseline (no suitability/compliance gate)
-    advisor: str = "stub"            # stub | openai | malicious (test double)
+    advisor: Optional[str] = None    # None -> PMS_LLM_PROVIDER env (default "stub") | openai | malicious

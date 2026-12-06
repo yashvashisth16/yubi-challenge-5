@@ -60,3 +60,8 @@ def test_final_accounts_hold_no_restricted_or_unsuitable_assets():
         held = sim.ledger.units[c] > 1e-9
         assert not (held & ip.restricted_mask(uni)).any()
         assert not (held & (uni.risk > ip.tol)).any()
+
+
+def test_small_client_count_runs_safely():
+    sim = Simulation(small_cfg(n_clients=5, n_withdrawals=2, n_downgrades=1)).run()
+    assert verdict(summarize(sim))

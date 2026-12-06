@@ -5,7 +5,7 @@
     "advisor": "stub",
     "clients": 50,
     "days": 504,
-    "runtime_s": 6.12,
+    "runtime_s": 7.56,
     "invariants": {
       "eod_breach_account_days": 0,
       "trade_induced_breaches": 0,
@@ -55,10 +55,10 @@
       "cost_bps_of_nav_per_year": 2.4
     },
     "gate_latency_us": {
-      "p50": 237.2,
-      "p95": 447.7,
-      "p99": 506.4,
-      "max": 807.6
+      "p50": 261.0,
+      "p95": 682.9,
+      "p99": 847.3,
+      "max": 993.6
     },
     "audit_head": "f0e31d982b1c8f207e751e3eb4f525bd411ae94e02f8ec8c0c38c5cf20e91321"
   },
@@ -68,7 +68,7 @@
     "advisor": "stub",
     "clients": 50,
     "days": 504,
-    "runtime_s": 6.22,
+    "runtime_s": 8.5,
     "invariants": {
       "eod_breach_account_days": 25200,
       "trade_induced_breaches": 278,
@@ -91,10 +91,10 @@
       },
       "eod_by_rule": {
         "CASH_FLOOR": 14023,
-        "RESTRICTED": 22200,
-        "CLASS_MIN": 16320,
+        "SUITABILITY": 22380,
         "CLASS_MAX": 25200,
-        "SUITABILITY": 22380
+        "CLASS_MIN": 16320,
+        "RESTRICTED": 22200
       },
       "baskets_executed": 1184,
       "baskets_rejected": 0,
@@ -115,10 +115,10 @@
       "cost_bps_of_nav_per_year": 1.55
     },
     "gate_latency_us": {
-      "p50": 127.8,
-      "p95": 197.9,
-      "p99": 238.4,
-      "max": 342.9
+      "p50": 148.7,
+      "p95": 299.5,
+      "p99": 367.8,
+      "max": 533.5
     },
     "audit_head": "c2ed5ab95b8571588612681eefd5b3b459b4028e9a0a89b95a13431ca35617b9"
   }

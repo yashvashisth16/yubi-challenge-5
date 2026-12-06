@@ -126,3 +126,9 @@ def test_breached_account_may_only_reduce_breach(rig):
 def test_atomic_basket_one_bad_order_rejects_all(rig):
     d = ev(rig, [buy(rig, "GOV_SHORT", 0.01, "ok1"), buy(rig, "EQ_SMALL", 0.01, "bad1")])
     assert not d.approved and d.fills == ()
+
+
+def test_bool_client_or_asset_rejected(rig):
+    assert not ev(rig, [Order("b1", True, 1, 1.0)]).approved
+    b = Basket(True, 0, ())
+    assert not rig["gate"].evaluate(b, rig["ip"], rig["ledger"], rig["ctx"]).approved

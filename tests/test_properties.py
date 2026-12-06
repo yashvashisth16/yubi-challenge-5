@@ -1,6 +1,4 @@
 """Property tests: independent auditor == vectorised rule engine; strategy targets are always compliant; ledger conservation."""
-import copy
-
 import numpy as np
 from hypothesis import HealthCheck, assume, given, settings, strategies as st
 
